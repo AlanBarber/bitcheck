@@ -31,7 +31,7 @@ public class HashBenchmarks
         public int PriorityInCategory => 0;
         public bool IsNumeric => true;
         public UnitType UnitType => UnitType.Dimensionless;
-        public string Legend => "Data throughput in MB/s";
+        public string Legend => "Data throughput in MiB/s";
 
         public string GetValue(Summary summary, BenchmarkCase benchmarkCase)
         {
@@ -40,13 +40,13 @@ public class HashBenchmarks
                 return "N/A";
 
             var meanNs = report.ResultStatistics.Mean;
-            var sizeParam = benchmarkCase.Parameters["DataSizeMB"];
+            var sizeParam = benchmarkCase.Parameters["DataSizeMiB"];
             if (sizeParam == null)
                 return "N/A";
 
-            var sizeMb = (int)sizeParam;
-            var throughputMBps = sizeMb / (meanNs / 1_000_000_000.0);
-            return $"{throughputMBps:F2} MB/s";
+            var sizeMiB = (int)sizeParam;
+            var throughputMiBps = sizeMiB / (meanNs / 1_000_000_000.0);
+            return $"{throughputMiBps:F2} MiB/s";
         }
 
         public string GetValue(Summary summary, BenchmarkCase benchmarkCase, SummaryStyle style) 
@@ -57,7 +57,7 @@ public class HashBenchmarks
     }
 
     [Params(1, 10, 100, 1000)]
-    public int DataSizeMB { get; set; }
+    public int DataSizeMiB { get; set; }
 
     private byte[] _data = null!;
     private MemoryStream _stream = null!;
@@ -65,7 +65,7 @@ public class HashBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        _data = new byte[DataSizeMB * 1024 * 1024];
+        _data = new byte[DataSizeMiB * 1024 * 1024];
         Random.Shared.NextBytes(_data);
         _stream = new MemoryStream(_data);
     }
@@ -83,6 +83,15 @@ public class HashBenchmarks
     {
         ResetStream();
         var hasher = new XxHash64();
+        hasher.Append(_stream);
+        return hasher.GetCurrentHash();
+    }
+
+    [Benchmark]
+    public byte[] XxHash3()
+    {
+        ResetStream();
+        var hasher = new XxHash3();
         hasher.Append(_stream);
         return hasher.GetCurrentHash();
     }

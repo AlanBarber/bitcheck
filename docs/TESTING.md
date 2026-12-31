@@ -67,6 +67,29 @@ Run specific test method:
 dotnet test src/BitCheck.sln --filter "FullyQualifiedName~DatabaseService_InsertFileEntry_AddsNewEntry"
 ```
 
+## Performance Benchmarks
+
+With the .NET 10 SDK and PowerShell installed, run the XXHash64 and XXH3-64
+comparison from any directory:
+
+```powershell
+./src/run-benchmarks.ps1
+```
+
+Use `-Quick` for BenchmarkDotNet's shorter job, `-All` to include MD5, SHA-256
+and Blake3, or combine both switches. The full size range includes a 1,000 MiB
+in-memory buffer, so allow sufficient memory and time even for a shorter job.
+Results and reports are written under `src/BenchmarkDotNet.Artifacts/`.
+
+The benchmarks hash in-memory streams, not actual files; they compare hashing
+throughput without measuring storage or end-to-end migration performance.
+XXHash64 is the baseline. For other BenchmarkDotNet options, run the project
+directly, for example:
+
+```bash
+dotnet run --project src/BitCheck.Benchmarks -c Release -- --filter '*XxHash*' --job short
+```
+
 ## Test Coverage
 
 ### BitCheck Application Tests (51 tests)
@@ -337,7 +360,7 @@ The `ApplicationTestBase` class provides two helper methods:
 ## Future Improvements
 
 - [ ] Add integration tests for complete workflows
-- [ ] Add performance benchmarks
+- [ ] Automate performance benchmarks
 - [ ] Add CLI argument parsing tests
 - [ ] Increase code coverage to 90%+
 - [ ] Add mutation testing
