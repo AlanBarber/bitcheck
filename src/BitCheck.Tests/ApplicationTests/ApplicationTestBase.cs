@@ -14,7 +14,8 @@ namespace BitCheck.Tests.ApplicationTests
         [TestInitialize]
         public void Setup()
         {
-            _testDir = Path.Combine(Path.GetTempPath(), $"bitcheck_app_test_{Guid.NewGuid()}");
+            _testDir = new DirectoryInfo(
+                Path.Combine(Path.GetTempPath(), $"bitcheck_app_test_{Guid.NewGuid()}")).FullName;
             Directory.CreateDirectory(_testDir);
             _originalWorkingDirectory = Directory.GetCurrentDirectory();
         }
