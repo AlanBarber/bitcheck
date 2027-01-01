@@ -14,10 +14,30 @@ namespace BitCheck.Tests.ApplicationTests
         [TestInitialize]
         public void Setup()
         {
-            _testDir = new DirectoryInfo(
-                Path.Combine(Path.GetTempPath(), $"bitcheck_app_test_{Guid.NewGuid()}")).FullName;
+            var tempPath = Path.Combine(Path.GetTempPath(), $"bitcheck_app_test_{Guid.NewGuid()}");
+            _testDir = NormalizeMacOSTemporaryPath(tempPath);
             Directory.CreateDirectory(_testDir);
             _originalWorkingDirectory = Directory.GetCurrentDirectory();
+        }
+
+        private static string NormalizeMacOSTemporaryPath(string path)
+        {
+            if (!OperatingSystem.IsMacOS())
+            {
+                return Path.GetFullPath(path);
+            }
+
+            if (path.StartsWith("/var/", StringComparison.Ordinal))
+            {
+                return "/private" + path;
+            }
+
+            if (path == "/tmp" || path.StartsWith("/tmp/", StringComparison.Ordinal))
+            {
+                return "/private" + path;
+            }
+
+            return Path.GetFullPath(path);
         }
 
         [TestCleanup]
