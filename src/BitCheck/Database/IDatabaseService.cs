@@ -5,6 +5,8 @@ namespace BitCheck.Database;
 /// </summary>
 public interface IDatabaseService : IDisposable
 {
+    string HashAlgorithm { get; }
+    int FormatVersion { get; }
     /// <summary>
     /// Retrieves a single <see cref="FileEntry"/> by its file name key.
     /// </summary>

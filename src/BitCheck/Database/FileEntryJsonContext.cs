@@ -8,6 +8,7 @@ namespace BitCheck.Database
     /// </summary>
     [JsonSerializable(typeof(List<FileEntry>))]
     [JsonSerializable(typeof(FileEntry))]
+    [JsonSerializable(typeof(DatabaseDocument))]
     public partial class FileEntryJsonContext : JsonSerializerContext
     {
     }

@@ -90,6 +90,16 @@ directly, for example:
 dotnet run --project src/BitCheck.Benchmarks -c Release -- --filter '*XxHash*' --job short
 ```
 
+`ApplicationTests/HashMigrationTests.cs` covers version selection, legacy
+verification, per-database failure handling, backups and reruns. Migration
+should also be smoke-tested with published binaries and real legacy copies on
+each supported platform before release.
+
+Size-baseline tests in `CheckOperationTests.cs`, `UpdateOperationTests.cs`,
+`HashMigrationTests.cs`, and `DatabaseServiceTests.cs` cover byte counts,
+formatted mismatch output, missing legacy sizes, timestamp-only updates and
+invalid stored sizes.
+
 ## Test Coverage
 
 ### BitCheck Application Tests (51 tests)

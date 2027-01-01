@@ -14,7 +14,7 @@ BitCheck is a fast, cross-platform CLI tool that detects file corruption by trac
 ## Why BitCheck?
 
 - 🛡️ **Detect corruption early** - Find bitrot before it's too late
-- ⚡ **Lightning fast** - Uses the extremely fast XxHash64 to validate files
+- ⚡ **Lightning fast** - Uses XXH3 for new databases and supports legacy XXHash64 databases
 - 🎯 **Simple to use** - Just a few commands: add, check, update, delete
 - 🧠 **Smart checking** - Automatically distinguishes intentional edits from corruption
 - 🔒 **Safe & reliable** - Gracefully handles locked files and permission issues
@@ -92,8 +92,52 @@ This makes BitCheck practical for real-world use where files are frequently edit
 - `-d, --delete` - Delete a file record from the database (only valid with `--file`)
 - `-i, --info` - Show database information for a single file (only valid with `--file`)
 - `-l, --list` - List all files tracked in the database
+- `--upgrade-db` - Verify and upgrade a legacy database to XXH3-64
 - `--ignore-pattern <pattern>` - Glob pattern to ignore (repeatable); combines with any `.bitcheckignore` files found while scanning
 - `--help` - Show help information
+
+## Migrating 1.x databases
+
+New databases use XXH3-64. Existing JSON-array databases continue to use
+XXHash64 for all operations until explicitly migrated. The two hashes cannot
+be converted without reading the tracked files.
+
+Normal operations print a notice to standard error for each legacy database
+they open, with its path and the appropriate upgrade command. The notice does
+not change the exit code or upgrade the database automatically.
+
+Stop scheduled jobs and all other BitCheck instances, back up your databases,
+and keep tracked files stable (or use a filesystem snapshot). Then run:
+
+```bash
+bitcheck --upgrade-db                 # current directory's database
+bitcheck --upgrade-db --recursive     # per-directory databases
+bitcheck --upgrade-db --single-db     # root database, including relative paths
+```
+
+Migration reads every tracked entry, including hidden and ignored files, and
+compares its XXHash64 against the stored baseline while computing XXH3 from
+the same bytes. Any missing, unreadable, changed, invalid, or unstable file
+blocks the entire affected database. Investigate and manually resolve every
+error before retrying; migration never updates a mismatched baseline. A
+timestamp difference from the stored baseline alone does not block a
+matching hash. Symlinked files and paths containing symlinked directories
+are rejected. Recursive discovery skips hidden and symlinked directories;
+it does not apply `.bitcheckignore` rules. Each discovered database commits
+independently, and any failure makes the command return a nonzero exit code.
+
+A successful migration keeps the original as `.bitcheck.db.v1.bak`. An
+existing backup is never overwritten; move or remove it deliberately before
+retrying. The migrated database keeps file timestamps and records the
+migration verification time as its hash and last-check dates. An already
+migrated database is skipped.
+
+**Do not open a 2.0 database with BitCheck 1.x:** older versions may overwrite
+it. To downgrade, stop all writers and restore the pre-migration backup.
+Changes made after migration are not in that backup; preserve the new
+database and reconcile those changes separately. The `.bitcheck.db.lock`
+sidecar coordinates BitCheck 2.0 processes but cannot protect against 1.x or
+other programs. Metadata checks cannot detect every concurrent file change.
 
 ## Ignoring Files
 
@@ -237,8 +281,10 @@ Mode: Check
 Recursive: False
 
 [MISMATCH] data.xlsx
-  Expected: A1B2C3D4E5F6G7H8
-  Got:      X9Y8Z7W6V5U4T3S2
+  Expected hash: 0123456789ABCDEF
+  Got hash:      FEDCBA9876543210
+  Expected size: 1,234,567 bytes
+  Current size:  1,235,000 bytes
   File modification date unchanged: 2025-11-05 12:00:00 UTC
   Possible corruption detected!
 
@@ -269,8 +315,10 @@ Mode: Check
 Recursive: False
 
 [MISMATCH] document.pdf
-  Expected: A1B2C3D4E5F6G7H8
-  Got:      F1E2D3C4B5A69788
+  Expected hash: 0123456789ABCDEF
+  Got hash:      FEDCBA9876543210
+  Expected size: 12,000 bytes
+  Current size:  12,500 bytes
   Last successful check: 2025-11-07 04:36:31 UTC
 
 === Summary ===
@@ -300,8 +348,6 @@ Mode: Check
 Recursive: False
 
 [MISMATCH] document.pdf
-  Expected hash: A1B2C3D4E5F6G7H8
-  Got hash:      A1B2C3D4E5F6G7H8
   Expected modified: 2025-11-05 12:00:00 UTC
   Got modified:      2025-11-07 14:30:00 UTC
   Expected created:  2025-11-01 10:00:00 UTC
@@ -608,7 +654,7 @@ A: Yes! Run `bitcheck --add --recursive` after creating a backup, then check it 
 A: No. BitCheck only reads files to compute hashes. It never modifies your data.
 
 **Q: What's the performance impact?**  
-A: Minimal. In benchmarks XXHash64 is 4x faster than Blake3, 7x faster than SHA256 and 20x faster than MD5, with very low memory usage. In most cases you can expect to be limited only by the speed of your storage, not CPU usage.
+A: It depends on file size, hardware and storage. See the [benchmark instructions](docs/TESTING.md#performance-benchmarks) to compare hash performance on your system.
 
 **Q: What happens to deleted files?**  
 A: During `--check`, deleted files are reported as `[MISSING]`. Use `--update` to remove them from the database.
@@ -631,7 +677,7 @@ A: Normal mode creates a `.bitcheck.db` file in each directory and stores only f
 
 ### Technical Details
 
-- **Hash Algorithm**: XXHash64 (fast, non-cryptographic)
+- **Hash Algorithm**: XXH3-64 for new databases; XXHash64 for legacy databases (both non-cryptographic)
 - **Database**: JSON with in-memory Dictionary cache
 - **Concurrency**: Thread-safe with lock-based synchronization
 - **Platform**: Cross-platform (.NET 10.0)
@@ -662,7 +708,7 @@ The project includes 98 comprehensive unit tests covering:
 - Application logic and integration scenarios
 - Database operations (CRUD, persistence, caching)
 - File system utilities and access validation
-- File hashing (XXHash64 consistency and accuracy)
+- File hashing and legacy-to-XXH3 migration
 - Hidden file and directory filtering (cross-platform)
 - File access and error handling (locked files, permissions, I/O errors)
 - Missing file detection and removal
@@ -672,10 +718,10 @@ The project includes 98 comprehensive unit tests covering:
 
 ### Performance Characteristics
 
-- **Hashing speed**: XXHash64 is ~10x faster than MD5 and ~20x faster than SHA-256
+- **Hashing speed**: Run the benchmark project to measure performance on your hardware
 - **Memory usage**: Minimal per-file overhead
 - **Lookup time**: O(1) dictionary lookups
-- **Startup time**: Instant (lazy loading)
+- **Startup time**: Database entries are loaded when the database is opened
 - **Disk-bound**: Performance primarily limited by disk read speed, not CPU
 
 ### Operation Logic
@@ -688,7 +734,7 @@ The project includes 98 comprehensive unit tests covering:
 - New files: Skipped (use `--add` to include them)
 - Existing files: Hash computed and compared
   - Match: Updates `LastCheckDate` (silent unless `--verbose`)
-  - Mismatch: Reports error with both hashes
+  - Hash mismatch: Reports both hashes and their byte counts
 
 **Update Mode (`--update`)**
 - Standalone: Updates hash for any file that differs from database
@@ -700,27 +746,44 @@ The project includes 98 comprehensive unit tests covering:
 - **File**: `.bitcheck.db` (JSON format, hidden on Unix-like systems)
 - **Location**: One per directory
 - **Auto-flush**: Changes saved automatically
-- **Crash safety**: Atomic writes with temp file + rename
+- **Persistence**: Writes use a flushed temporary file and same-directory replacement.
+  Atomicity depends on filesystem support; directory metadata is not explicitly
+  flushed, so power-loss durability is not guaranteed.
+- **File sizes**: The hash baseline includes the number of bytes hashed.
+  Hash mismatches report the expected and current sizes with comma grouping.
+  Existing entries without a stored size report `Unknown` until their hash
+  is updated; matching checks and timestamp-only updates do not backfill it.
+  Migration records sizes when it replaces the legacy hashes.
 
-**Entry structure:**
+**Version 2 structure** (legacy databases are arrays of entries without an envelope):
 ```json
 {
-  "FileName": "document.pdf",
-  "Hash": "A1B2C3D4E5F6G7H8",
-  "HashDate": "2025-11-05T12:00:00Z",
-  "LastCheckDate": "2025-11-05T12:30:00Z",
-  "LastModified": "2025-11-05T11:45:00Z",
-  "CreatedDate": "2025-11-01T10:00:00Z"
+  "FormatVersion": 2,
+  "HashAlgorithm": "XXH3-64",
+  "Entries": [{
+    "FileName": "document.pdf",
+    "Hash": "0123456789ABCDEF",
+    "SizeBytes": 1234567,
+    "HashDate": "2025-11-05T12:00:00Z",
+    "LastCheckDate": "2025-11-05T12:30:00Z",
+    "LastModified": "2025-11-05T11:45:00Z",
+    "CreatedDate": "2025-11-01T10:00:00Z"
+  }]
 }
 ```
 
 **Fields:**
 - `FileName`: Name of the file (not full path)
-- `Hash`: XXHash64 hex string of file contents
+- `Hash`: 64-bit digest in big-endian byte order as 16 uppercase hexadecimal
+  characters (XXH3 uses the default seed 0)
+- `SizeBytes`: Optional nonnegative byte count associated with the stored hash
 - `HashDate`: When the hash was computed or last updated
 - `LastCheckDate`: When the file was last checked for integrity
 - `LastModified`: File system modification date (LastWriteTimeUtc)
 - `CreatedDate`: File system creation date (CreationTimeUtc) - always tracked, verified only with `--timestamps`
+
+Older BitCheck binaries may reject entries with `SizeBytes` or discard the
+field when rewriting legacy databases. Use a current binary to preserve sizes.
 
 ### Documentation
 

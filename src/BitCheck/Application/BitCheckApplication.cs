@@ -1,4 +1,5 @@
 using System.IO.Hashing;
+using System.Globalization;
 using BitCheck.Database;
 
 namespace BitCheck.Application
@@ -39,6 +40,11 @@ namespace BitCheck.Application
                     return 1;
                 }
                 WriteHeader();
+
+                if (_options.UpgradeDatabase)
+                {
+                    return new HashMigration(_cts.Token).Run(Directory.GetCurrentDirectory(), _options.Recursive, _options.SingleDatabase);
+                }
 
                 // Handle list mode (no file, shows all tracked files)
                 if (_options.List)
@@ -105,6 +111,17 @@ namespace BitCheck.Application
         /// <returns>True if at least one operation is specified, false otherwise.</returns>
         private bool ValidateOperations()
         {
+            if (_options.UpgradeDatabase)
+            {
+                if (_options.Add || _options.Update || _options.Check || _options.Delete || _options.Info ||
+                    _options.List || _options.File != null || _options.Strict || _options.Timestamps ||
+                    _options.IgnorePatterns.Count != 0)
+                {
+                    Console.WriteLine("Error: --upgrade-db cannot be combined with file operations, filters, --strict, or --timestamps.");
+                    return false;
+                }
+                return true;
+            }
             // --delete is only valid with --file
             if (_options.Delete && string.IsNullOrEmpty(_options.File))
             {
@@ -213,6 +230,7 @@ namespace BitCheck.Application
             if (_options.Delete) modes.Add("Delete");
             if (_options.Info) modes.Add("Info");
             if (_options.List) modes.Add("List");
+            if (_options.UpgradeDatabase) modes.Add("Upgrade database");
             return modes.Count == 0 ? "None" : string.Join(' ', modes);
         }
 
@@ -313,7 +331,7 @@ namespace BitCheck.Application
                 return;
             }
 
-            using var db = new DatabaseService(dbPath);
+            using var db = OpenDatabase(dbPath);
 
             // Handle info mode
             if (_options.Info)
@@ -381,6 +399,7 @@ namespace BitCheck.Application
 
             Console.WriteLine($"[TRACKED] {displayName}");
             Console.WriteLine($"  Hash:          {entry.Hash}");
+            Console.WriteLine($"  Algorithm:     {db.HashAlgorithm} (format {db.FormatVersion})");
             Console.WriteLine($"  Hash Date:     {entry.HashDate:yyyy-MM-dd HH:mm:ss} UTC");
             Console.WriteLine($"  Last Check:    {entry.LastCheckDate:yyyy-MM-dd HH:mm:ss} UTC");
             Console.WriteLine($"  Last Modified: {entry.LastModified:yyyy-MM-dd HH:mm:ss} UTC");
@@ -432,10 +451,11 @@ namespace BitCheck.Application
                     return;
                 }
 
-                using var db = new DatabaseService(dbPath);
+                using var db = OpenDatabase(dbPath);
                 var entries = db.GetAllEntries().OrderBy(e => e.FileName).ToList();
 
                 Console.WriteLine($"Database: {dbPath}");
+                Console.WriteLine($"Algorithm: {db.HashAlgorithm} (format {db.FormatVersion})");
                 Console.WriteLine($"Total files tracked: {entries.Count}");
                 Console.WriteLine();
 
@@ -463,24 +483,22 @@ namespace BitCheck.Application
 
             if (File.Exists(dbPath))
             {
-                using var db = new DatabaseService(dbPath);
+                using var db = OpenDatabase(dbPath);
                 var entries = db.GetAllEntries().OrderBy(e => e.FileName).ToList();
 
-                if (entries.Count > 0)
+                Console.WriteLine($"Directory: {directoryPath}");
+                Console.WriteLine($"  Algorithm: {db.HashAlgorithm} (format {db.FormatVersion})");
+                Console.WriteLine($"  Files tracked: {entries.Count}");
+
+                foreach (var entry in entries)
                 {
-                    Console.WriteLine($"Directory: {directoryPath}");
-                    Console.WriteLine($"  Files tracked: {entries.Count}");
-
-                    foreach (var entry in entries)
-                    {
-                        var fullPath = Path.Combine(directoryPath, entry.FileName);
-                        var exists = File.Exists(fullPath);
-                        var status = exists ? "" : " [MISSING]";
-                        Console.WriteLine($"    {entry.FileName}{status}");
-                    }
-
-                    Console.WriteLine();
+                    var fullPath = Path.Combine(directoryPath, entry.FileName);
+                    var exists = File.Exists(fullPath);
+                    var status = exists ? "" : " [MISSING]";
+                    Console.WriteLine($"    {entry.FileName}{status}");
                 }
+
+                Console.WriteLine();
             }
 
             // Process subdirectories if recursive
@@ -509,7 +527,7 @@ namespace BitCheck.Application
                     Console.WriteLine($"Using single database: {dbPath}");
                 }
 
-                using var db = new DatabaseService(dbPath);
+                using var db = OpenDatabase(dbPath);
                 ProcessDirectory(fullRootPath, fullRootPath, db, _baseIgnoreRules);
 
                 if (!_cts.IsCancellationRequested && (_options.Check || _options.Update))
@@ -578,7 +596,6 @@ namespace BitCheck.Application
             {
                 if (ownsDatabase)
                 {
-                    database.Flush();
                     database.Dispose();
                 }
             }
@@ -603,10 +620,35 @@ namespace BitCheck.Application
         /// </summary>
         /// <param name="directoryPath">The directory path to create the database for.</param>
         /// <returns>A new <see cref="DatabaseService"/> instance.</returns>
-        private static IDatabaseService CreateDatabase(string directoryPath)
+        private IDatabaseService CreateDatabase(string directoryPath)
         {
             var dbPath = Path.Combine(directoryPath, BitCheckConstants.DatabaseFileName);
-            return new DatabaseService(dbPath);
+            return OpenDatabase(dbPath);
+        }
+
+        private DatabaseService OpenDatabase(string dbPath)
+        {
+            var database = new DatabaseService(dbPath);
+            try
+            {
+                if (database.FormatVersion == 1)
+                {
+                    var fullPath = Path.GetFullPath(dbPath);
+                    var directory = Path.GetDirectoryName(fullPath)!;
+                    var command = _options.SingleDatabase
+                        ? "bitcheck --upgrade-db --single-db"
+                        : "bitcheck --upgrade-db";
+                    Console.Error.WriteLine($"[NOTICE] Legacy database uses XXHash64: {fullPath}");
+                    Console.Error.WriteLine($"  From directory: {directory}");
+                    Console.Error.WriteLine($"  To upgrade, run: {command}");
+                }
+                return database;
+            }
+            catch
+            {
+                database.Dispose();
+                throw;
+            }
         }
 
         /// <summary>
@@ -645,7 +687,7 @@ namespace BitCheck.Application
                     return;
                 }
 
-                var currentHash = FileSystemUtilities.ComputeHash(filePath, _cts.Token);
+                var currentHash = FileSystemUtilities.ComputeHashWithSize(filePath, _cts.Token, db.HashAlgorithm);
                 if (currentHash == null)
                 {
                     if (_options.Verbose)
@@ -659,9 +701,7 @@ namespace BitCheck.Application
 
                 _stats.FilesProcessed++;
                 
-                // Track file size
-                var fileInfo = new FileInfo(filePath);
-                _stats.TotalBytesProcessed += fileInfo.Length;
+                _stats.TotalBytesProcessed += currentHash.SizeBytes;
 
                 if (existingEntry == null)
                 {
@@ -709,7 +749,7 @@ namespace BitCheck.Application
         /// <param name="databaseKey">The database key for the file.</param>
         /// <param name="displayName">The display name for the file.</param>
         /// <param name="currentHash">The current hash of the file.</param>
-        private void HandleMissingEntry(IDatabaseService db, string filePath, string databaseKey, string displayName, string currentHash)
+        private void HandleMissingEntry(IDatabaseService db, string filePath, string databaseKey, string displayName, FileHashResult currentHash)
         {
             if (!_options.Add)
             {
@@ -726,7 +766,8 @@ namespace BitCheck.Application
             var newEntry = new FileEntry
             {
                 FileName = databaseKey,
-                Hash = currentHash,
+                Hash = currentHash.Hash,
+                SizeBytes = currentHash.SizeBytes,
                 HashDate = DateTime.UtcNow,
                 LastCheckDate = DateTime.UtcNow,
                 LastModified = fileInfo.LastWriteTimeUtc,
@@ -747,9 +788,9 @@ namespace BitCheck.Application
         /// <param name="filePath">The file path to process.</param>
         /// <param name="displayName">The display name for the file.</param>
         /// <param name="currentHash">The current hash of the file.</param>
-        private void HandleExistingEntry(IDatabaseService db, FileEntry existingEntry, string filePath, string displayName, string currentHash)
+        private void HandleExistingEntry(IDatabaseService db, FileEntry existingEntry, string filePath, string displayName, FileHashResult currentHash)
         {
-            bool hashMatches = string.Equals(existingEntry.Hash, currentHash, StringComparison.OrdinalIgnoreCase);
+            bool hashMatches = string.Equals(existingEntry.Hash, currentHash.Hash, StringComparison.OrdinalIgnoreCase);
             bool needsTimestampInfo = _options.Timestamps && (_options.Check || _options.Update);
             FileInfo? fileInfo = needsTimestampInfo ? new FileInfo(filePath) : null;
             DateTime currentModified = fileInfo?.LastWriteTimeUtc ?? default;
@@ -814,7 +855,7 @@ namespace BitCheck.Application
             FileEntry existingEntry,
             string filePath,
             string displayName,
-            string currentHash,
+            FileHashResult currentHash,
             DateTime currentModified,
             DateTime currentCreated,
             bool hashMatches)
@@ -838,7 +879,12 @@ namespace BitCheck.Application
             if (!hashMatches)
             {
                 Console.WriteLine($"  Expected hash: {existingEntry.Hash}");
-                Console.WriteLine($"  Got hash:      {currentHash}");
+                Console.WriteLine($"  Got hash:      {currentHash.Hash}");
+                var expectedSize = existingEntry.SizeBytes.HasValue
+                    ? $"{existingEntry.SizeBytes.Value.ToString("N0", CultureInfo.InvariantCulture)} bytes"
+                    : "Unknown";
+                Console.WriteLine($"  Expected size: {expectedSize}");
+                Console.WriteLine($"  Current size:  {currentHash.SizeBytes.ToString("N0", CultureInfo.InvariantCulture)} bytes");
             }
 
             if (_options.Timestamps)
@@ -888,7 +934,7 @@ namespace BitCheck.Application
         /// <param name="filePath">The file path to process.</param>
         /// <param name="displayName">The display name for the file.</param>
         /// <param name="currentHash">The current hash of the file.</param>
-        private void UpdateEntry(IDatabaseService db, FileEntry existingEntry, string filePath, string displayName, string currentHash)
+        private void UpdateEntry(IDatabaseService db, FileEntry existingEntry, string filePath, string displayName, FileHashResult currentHash)
         {
             var fileInfo = new FileInfo(filePath);
             UpdateEntryInternal(db, existingEntry, currentHash, fileInfo.LastWriteTimeUtc, fileInfo.CreationTimeUtc);
@@ -919,12 +965,16 @@ namespace BitCheck.Application
         /// </summary>
         /// <param name="db">The database service to use.</param>
         /// <param name="entry">The existing entry in the database.</param>
-        /// <param name="hash">The current hash of the file.</param>
+        /// <param name="hash">The current hash and byte count of the file.</param>
         /// <param name="lastModified">The current modified date of the file.</param>
         /// <param name="created">The current created date of the file.</param>
-        private void UpdateEntryInternal(IDatabaseService db, FileEntry entry, string hash, DateTime lastModified, DateTime created)
+        private void UpdateEntryInternal(IDatabaseService db, FileEntry entry, FileHashResult hash, DateTime lastModified, DateTime created)
         {
-            entry.Hash = hash;
+            if (!string.Equals(entry.Hash, hash.Hash, StringComparison.OrdinalIgnoreCase))
+            {
+                entry.SizeBytes = hash.SizeBytes;
+            }
+            entry.Hash = hash.Hash;
             entry.HashDate = DateTime.UtcNow;
             entry.LastCheckDate = DateTime.UtcNow;
             entry.LastModified = lastModified;

@@ -33,7 +33,8 @@ namespace BitCheck.Tests
             // Assert
             Assert.IsTrue(File.Exists(_testDbPath));
             var content = File.ReadAllText(_testDbPath);
-            Assert.AreEqual("[]", content);
+            StringAssert.Contains(content, "\"FormatVersion\":2");
+            StringAssert.Contains(content, "\"HashAlgorithm\":\"XXH3-64\"");
         }
 
         [TestMethod]
@@ -44,7 +45,7 @@ namespace BitCheck.Tests
             var entry = new FileEntry
             {
                 FileName = "test.txt",
-                Hash = "ABC123",
+                Hash = "0000000000ABC123",
                 HashDate = DateTime.Now,
                 LastCheckDate = DateTime.Now
             };
@@ -55,7 +56,7 @@ namespace BitCheck.Tests
             // Assert
             Assert.IsNotNull(result);
             Assert.AreEqual("test.txt", result.FileName);
-            Assert.AreEqual("ABC123", result.Hash);
+            Assert.AreEqual("0000000000ABC123", result.Hash);
         }
 
         [TestMethod]
@@ -66,7 +67,7 @@ namespace BitCheck.Tests
             var entry1 = new FileEntry
             {
                 FileName = "test.txt",
-                Hash = "ABC123",
+                Hash = "0000000000ABC123",
                 HashDate = DateTime.Now,
                 LastCheckDate = DateTime.Now
             };
@@ -75,7 +76,7 @@ namespace BitCheck.Tests
             var entry2 = new FileEntry
             {
                 FileName = "test.txt",
-                Hash = "XYZ789",
+                Hash = "0000000000000789",
                 HashDate = DateTime.Now,
                 LastCheckDate = DateTime.Now
             };
@@ -92,7 +93,7 @@ namespace BitCheck.Tests
             var entry = new FileEntry
             {
                 FileName = "",
-                Hash = "ABC123",
+                Hash = "0000000000ABC123",
                 HashDate = DateTime.Now,
                 LastCheckDate = DateTime.Now
             };
@@ -109,7 +110,7 @@ namespace BitCheck.Tests
             var entry = new FileEntry
             {
                 FileName = "test.txt",
-                Hash = "ABC123",
+                Hash = "0000000000ABC123",
                 HashDate = DateTime.Now,
                 LastCheckDate = DateTime.Now
             };
@@ -121,7 +122,7 @@ namespace BitCheck.Tests
             // Assert
             Assert.IsNotNull(result);
             Assert.AreEqual("test.txt", result.FileName);
-            Assert.AreEqual("ABC123", result.Hash);
+            Assert.AreEqual("0000000000ABC123", result.Hash);
         }
 
         [TestMethod]
@@ -145,7 +146,7 @@ namespace BitCheck.Tests
             var entry = new FileEntry
             {
                 FileName = "test.txt",
-                Hash = "ABC123",
+                Hash = "0000000000ABC123",
                 HashDate = DateTime.Now.AddDays(-1),
                 LastCheckDate = DateTime.Now.AddDays(-1)
             };
@@ -154,7 +155,7 @@ namespace BitCheck.Tests
             var updatedEntry = new FileEntry
             {
                 FileName = "test.txt",
-                Hash = "XYZ789",
+                Hash = "0000000000000789",
                 HashDate = DateTime.Now,
                 LastCheckDate = DateTime.Now
             };
@@ -165,7 +166,7 @@ namespace BitCheck.Tests
             // Assert
             Assert.IsNotNull(result);
             Assert.AreEqual("test.txt", result.FileName);
-            Assert.AreEqual("XYZ789", result.Hash);
+            Assert.AreEqual("0000000000000789", result.Hash);
         }
 
         [TestMethod]
@@ -176,7 +177,7 @@ namespace BitCheck.Tests
             var entry = new FileEntry
             {
                 FileName = "nonexistent.txt",
-                Hash = "ABC123",
+                Hash = "0000000000ABC123",
                 HashDate = DateTime.Now,
                 LastCheckDate = DateTime.Now
             };
@@ -193,7 +194,7 @@ namespace BitCheck.Tests
             var entry = new FileEntry
             {
                 FileName = "test.txt",
-                Hash = "ABC123",
+                Hash = "0000000000ABC123",
                 HashDate = DateTime.Now,
                 LastCheckDate = DateTime.Now
             };
@@ -229,7 +230,7 @@ namespace BitCheck.Tests
             var entry = new FileEntry
             {
                 FileName = "test.txt",
-                Hash = "ABC123",
+                Hash = "0000000000ABC123",
                 HashDate = DateTime.Now,
                 LastCheckDate = DateTime.Now
             };
@@ -247,7 +248,7 @@ namespace BitCheck.Tests
                 var result = db.GetFileEntry("test.txt");
                 Assert.IsNotNull(result);
                 Assert.AreEqual("test.txt", result.FileName);
-                Assert.AreEqual("ABC123", result.Hash);
+                Assert.AreEqual("0000000000ABC123", result.Hash);
             }
         }
 
@@ -258,7 +259,7 @@ namespace BitCheck.Tests
             var entry = new FileEntry
             {
                 FileName = "test.txt",
-                Hash = "ABC123",
+                Hash = "0000000000ABC123",
                 HashDate = DateTime.Now,
                 LastCheckDate = DateTime.Now
             };
@@ -286,7 +287,7 @@ namespace BitCheck.Tests
             var entry1 = new FileEntry
             {
                 FileName = "test1.txt",
-                Hash = "ABC123",
+                Hash = "0000000000ABC123",
                 HashDate = DateTime.Now,
                 LastCheckDate = DateTime.Now
             };
@@ -307,7 +308,7 @@ namespace BitCheck.Tests
                 var entry2 = new FileEntry
                 {
                     FileName = "test2.txt",
-                    Hash = "XYZ789",
+                    Hash = "0000000000000789",
                     HashDate = DateTime.Now,
                     LastCheckDate = DateTime.Now
                 };
@@ -334,12 +335,12 @@ namespace BitCheck.Tests
             using var db = new DatabaseService(_testDbPath);
 
             // Act - Insert multiple entries
-            db.InsertFileEntry(new FileEntry { FileName = "file1.txt", Hash = "HASH1", HashDate = DateTime.Now, LastCheckDate = DateTime.Now });
-            db.InsertFileEntry(new FileEntry { FileName = "file2.txt", Hash = "HASH2", HashDate = DateTime.Now, LastCheckDate = DateTime.Now });
-            db.InsertFileEntry(new FileEntry { FileName = "file3.txt", Hash = "HASH3", HashDate = DateTime.Now, LastCheckDate = DateTime.Now });
+            db.InsertFileEntry(new FileEntry { FileName = "file1.txt", Hash = "0000000000000001", HashDate = DateTime.Now, LastCheckDate = DateTime.Now });
+            db.InsertFileEntry(new FileEntry { FileName = "file2.txt", Hash = "0000000000000002", HashDate = DateTime.Now, LastCheckDate = DateTime.Now });
+            db.InsertFileEntry(new FileEntry { FileName = "file3.txt", Hash = "0000000000000003", HashDate = DateTime.Now, LastCheckDate = DateTime.Now });
 
             // Update one
-            db.UpdateFileEntry(new FileEntry { FileName = "file2.txt", Hash = "HASH2_UPDATED", HashDate = DateTime.Now, LastCheckDate = DateTime.Now });
+            db.UpdateFileEntry(new FileEntry { FileName = "file2.txt", Hash = "0000000000000004", HashDate = DateTime.Now, LastCheckDate = DateTime.Now });
 
             // Delete one
             db.DeleteFileEntry("file3.txt");
@@ -348,22 +349,50 @@ namespace BitCheck.Tests
 
             // Assert
             Assert.IsNotNull(db.GetFileEntry("file1.txt"));
-            Assert.AreEqual("HASH2_UPDATED", db.GetFileEntry("file2.txt").Hash);
+            Assert.AreEqual("0000000000000004", db.GetFileEntry("file2.txt").Hash);
             Assert.IsNull(db.GetFileEntry("file3.txt"));
         }
 
         [TestMethod]
-        public void DatabaseService_HandlesCorruptedFile_StartsWithEmptyCache()
+        public void DatabaseService_HandlesCorruptedFile_WithoutOverwriting()
         {
             // Arrange
             File.WriteAllText(_testDbPath, "{ invalid json }");
 
             // Act
-            using var db = new DatabaseService(_testDbPath);
-            var result = db.GetFileEntry("test.txt");
+            Assert.Throws<InvalidDataException>(() => new DatabaseService(_testDbPath));
+            Assert.AreEqual("{ invalid json }", File.ReadAllText(_testDbPath));
+        }
 
-            // Assert
-            Assert.IsNull(result); // Should handle gracefully
+        [TestMethod]
+        [DataRow("-1")]
+        [DataRow("1.5")]
+        [DataRow("null")]
+        [DataRow("\"12\"")]
+        [DataRow("9223372036854775808")]
+        public void DatabaseService_InvalidSize_IsRejectedWithoutOverwriting(string size)
+        {
+            var json = $"[{{\"FileName\":\"file.txt\",\"Hash\":\"0000000000000000\",\"SizeBytes\":{size}}}]";
+            File.WriteAllText(_testDbPath, json);
+
+            Assert.Throws<InvalidDataException>(() => new DatabaseService(_testDbPath));
+            Assert.AreEqual(json, File.ReadAllText(_testDbPath));
+        }
+
+        [TestMethod]
+        public void DatabaseService_FailedFlush_DoesNotReplaceOrRetryOnDispose()
+        {
+            var db = new DatabaseService(_testDbPath);
+            var original = File.ReadAllText(_testDbPath);
+            db.InsertFileEntry(new FileEntry { FileName = "file.txt", Hash = "invalid" });
+
+            Assert.Throws<InvalidDataException>(() => db.Flush());
+            Assert.AreEqual(original, File.ReadAllText(_testDbPath));
+            Assert.Throws<InvalidOperationException>(() => db.GetAllEntries());
+            db.Dispose();
+
+            using var reopened = new DatabaseService(_testDbPath);
+            Assert.AreEqual(0, reopened.GetAllEntries().Count());
         }
     }
 }

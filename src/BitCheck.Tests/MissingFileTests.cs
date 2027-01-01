@@ -51,9 +51,9 @@ namespace BitCheck.Tests
         {
             // Arrange
             using var db = new DatabaseService(_dbPath);
-            var entry1 = new FileEntry { FileName = "file1.txt", Hash = "HASH1", HashDate = DateTime.UtcNow };
-            var entry2 = new FileEntry { FileName = "file2.txt", Hash = "HASH2", HashDate = DateTime.UtcNow };
-            var entry3 = new FileEntry { FileName = "file3.txt", Hash = "HASH3", HashDate = DateTime.UtcNow };
+            var entry1 = new FileEntry { FileName = "file1.txt", Hash = "0000000000000001", HashDate = DateTime.UtcNow };
+            var entry2 = new FileEntry { FileName = "file2.txt", Hash = "0000000000000002", HashDate = DateTime.UtcNow };
+            var entry3 = new FileEntry { FileName = "file3.txt", Hash = "0000000000000003", HashDate = DateTime.UtcNow };
 
             db.InsertFileEntry(entry1);
             db.InsertFileEntry(entry2);
@@ -74,8 +74,8 @@ namespace BitCheck.Tests
         {
             // Arrange
             using var db = new DatabaseService(_dbPath);
-            var entry1 = new FileEntry { FileName = "file1.txt", Hash = "HASH1", HashDate = DateTime.UtcNow };
-            var entry2 = new FileEntry { FileName = "file2.txt", Hash = "HASH2", HashDate = DateTime.UtcNow };
+            var entry1 = new FileEntry { FileName = "file1.txt", Hash = "0000000000000001", HashDate = DateTime.UtcNow };
+            var entry2 = new FileEntry { FileName = "file2.txt", Hash = "0000000000000002", HashDate = DateTime.UtcNow };
 
             db.InsertFileEntry(entry1);
             db.InsertFileEntry(entry2);
@@ -94,7 +94,7 @@ namespace BitCheck.Tests
         {
             // Arrange
             using var db = new DatabaseService(_dbPath);
-            var entry = new FileEntry { FileName = "file1.txt", Hash = "HASH1", HashDate = DateTime.UtcNow };
+            var entry = new FileEntry { FileName = "file1.txt", Hash = "0000000000000001", HashDate = DateTime.UtcNow };
             db.InsertFileEntry(entry);
 
             // Act
@@ -111,8 +111,8 @@ namespace BitCheck.Tests
         public void GetAllEntries_AfterFlush_PersistsToFile()
         {
             // Arrange
-            var entry1 = new FileEntry { FileName = "file1.txt", Hash = "HASH1", HashDate = DateTime.UtcNow };
-            var entry2 = new FileEntry { FileName = "file2.txt", Hash = "HASH2", HashDate = DateTime.UtcNow };
+            var entry1 = new FileEntry { FileName = "file1.txt", Hash = "0000000000000001", HashDate = DateTime.UtcNow };
+            var entry2 = new FileEntry { FileName = "file2.txt", Hash = "0000000000000002", HashDate = DateTime.UtcNow };
 
             using (var db = new DatabaseService(_dbPath))
             {
@@ -136,7 +136,7 @@ namespace BitCheck.Tests
         {
             // Arrange
             using var db = new DatabaseService(_dbPath);
-            var entry = new FileEntry { FileName = "file1.txt", Hash = "HASH1", HashDate = DateTime.UtcNow };
+            var entry = new FileEntry { FileName = "file1.txt", Hash = "0000000000000001", HashDate = DateTime.UtcNow };
             db.InsertFileEntry(entry);
 
             // Act
@@ -165,8 +165,8 @@ namespace BitCheck.Tests
         public void DeleteFileEntry_AfterFlush_PersistsToFile()
         {
             // Arrange
-            var entry1 = new FileEntry { FileName = "file1.txt", Hash = "HASH1", HashDate = DateTime.UtcNow };
-            var entry2 = new FileEntry { FileName = "file2.txt", Hash = "HASH2", HashDate = DateTime.UtcNow };
+            var entry1 = new FileEntry { FileName = "file1.txt", Hash = "0000000000000001", HashDate = DateTime.UtcNow };
+            var entry2 = new FileEntry { FileName = "file2.txt", Hash = "0000000000000002", HashDate = DateTime.UtcNow };
 
             using (var db = new DatabaseService(_dbPath))
             {
@@ -194,15 +194,15 @@ namespace BitCheck.Tests
             using var db = new DatabaseService(_dbPath);
             
             // Add 3 files
-            db.InsertFileEntry(new FileEntry { FileName = "file1.txt", Hash = "HASH1", HashDate = DateTime.UtcNow });
-            db.InsertFileEntry(new FileEntry { FileName = "file2.txt", Hash = "HASH2", HashDate = DateTime.UtcNow });
-            db.InsertFileEntry(new FileEntry { FileName = "file3.txt", Hash = "HASH3", HashDate = DateTime.UtcNow });
+            db.InsertFileEntry(new FileEntry { FileName = "file1.txt", Hash = "0000000000000001", HashDate = DateTime.UtcNow });
+            db.InsertFileEntry(new FileEntry { FileName = "file2.txt", Hash = "0000000000000002", HashDate = DateTime.UtcNow });
+            db.InsertFileEntry(new FileEntry { FileName = "file3.txt", Hash = "0000000000000003", HashDate = DateTime.UtcNow });
 
             // Delete one
             db.DeleteFileEntry("file2.txt");
 
             // Add another
-            db.InsertFileEntry(new FileEntry { FileName = "file4.txt", Hash = "HASH4", HashDate = DateTime.UtcNow });
+            db.InsertFileEntry(new FileEntry { FileName = "file4.txt", Hash = "0000000000000004", HashDate = DateTime.UtcNow });
 
             // Act
             var entries = db.GetAllEntries().ToList();
@@ -220,7 +220,7 @@ namespace BitCheck.Tests
         {
             // Arrange
             using var db = new DatabaseService(_dbPath);
-            var entry = new FileEntry { FileName = "File1.TXT", Hash = "HASH1", HashDate = DateTime.UtcNow };
+            var entry = new FileEntry { FileName = "File1.TXT", Hash = "0000000000000001", HashDate = DateTime.UtcNow };
             db.InsertFileEntry(entry);
 
             // Act

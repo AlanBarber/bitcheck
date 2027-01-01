@@ -1,5 +1,11 @@
 # BitCheck Quick Start Guide
 
+New databases use XXH3-64. Existing 1.x databases continue to use XXHash64
+until explicitly migrated. Normal runs notify you when they open an older database.
+See [Migrating 1.x databases](README.md#migrating-1x-databases)
+before upgrading an existing database; older BitCheck versions must not open
+the migrated format.
+
 ## 5-Minute Setup
 
 ### 1. Build the Application
@@ -77,8 +83,10 @@ BitCheck.exe --check --recursive
 # 
 # Directory: C:\ImportantData\Documents
 # [MISMATCH] data.xlsx
-#   Expected: A1B2C3D4E5F6G7H8
-#   Got:      X9Y8Z7W6V5U4T3S2
+#   Expected hash: 0123456789ABCDEF
+#   Got hash:      FEDCBA9876543210
+#   Expected size: 1,234,567 bytes
+#   Current size:  1,235,000 bytes
 #   File modification date unchanged: 2025-11-05 12:00:00 UTC
 #   Possible corruption detected!
 #   Last successful check: 2025-11-06 08:30:00 UTC
@@ -93,6 +101,9 @@ BitCheck.exe --check --recursive
 # 
 # WARNING: 1 file(s) failed integrity check!
 ```
+
+Hash mismatches show the stored and current sizes in bytes. Older entries
+without a recorded size show `Unknown` until their stored hash is updated.
 
 ## Common Commands
 
