@@ -23,7 +23,7 @@ BitCheck is a fast, cross-platform CLI tool that detects file corruption by trac
 
 ## Quick Start
 
-Download the executable for your platform from the [releases page](https://github.com/AlanBarber/bitcheck/releases). See the [installation guide](docs/INSTALLATION.md) for suggested locations and PATH setup.
+Download the executable for your platform from the [releases page](https://github.com/AlanBarber/bitcheck/releases). See the [installation guide](https://alanbarber.github.io/bitcheck/INSTALLATION/) for suggested locations and PATH setup.
 
 ```bash
 # Run from the directory you want to monitor
@@ -35,17 +35,17 @@ BitCheck detects corruption but does not repair it; keep independent backups of 
 
 ## Migrating 1.x databases
 
-Existing databases keep using XXHash64 until explicitly upgraded. The upgrade verifies tracked files and creates `.bitcheck.db.v1.bak` beside each migrated database. Keep these backups until verification is complete and rollback is no longer needed. Read the [migration guide](docs/MIGRATION.md) before upgrading.
+Existing databases keep using XXHash64 until explicitly upgraded. The upgrade verifies tracked files and creates `.bitcheck.db.v1.bak` beside each migrated database. Keep these backups until verification is complete and rollback is no longer needed. Read the [migration guide](https://alanbarber.github.io/bitcheck/MIGRATION/) before upgrading.
 
 ## Documentation
 
-The [documentation site](https://alanbarber.github.io/bitcheck/) will be available after GitHub Pages is configured. You can also browse the guides in this repository:
+Visit the [documentation site](https://alanbarber.github.io/bitcheck/) for complete guides:
 
-- [Installation](docs/INSTALLATION.md)
-- [User guide](docs/USER_GUIDE.md) and [usage examples](docs/USAGE_EXAMPLES.md)
-- [Migrating 1.x databases](docs/MIGRATION.md)
-- [Building from source](docs/BUILD_INSTRUCTIONS.md), [testing](docs/TESTING.md), and [releasing](docs/RELEASE_PROCESS.md)
-- [Developer guide](docs/DEVELOPMENT.md) and [documentation site development](docs/DOCUMENTATION.md)
+- [Installation](https://alanbarber.github.io/bitcheck/INSTALLATION/)
+- [User guide](https://alanbarber.github.io/bitcheck/USER_GUIDE/) and [usage examples](https://alanbarber.github.io/bitcheck/USAGE_EXAMPLES/)
+- [Migrating 1.x databases](https://alanbarber.github.io/bitcheck/MIGRATION/)
+- [Building from source](https://alanbarber.github.io/bitcheck/BUILD_INSTRUCTIONS/), [testing](https://alanbarber.github.io/bitcheck/TESTING/), and [releasing](https://alanbarber.github.io/bitcheck/RELEASE_PROCESS/)
+- [Developer guide](https://alanbarber.github.io/bitcheck/DEVELOPMENT/) and [documentation site development](https://alanbarber.github.io/bitcheck/DOCUMENTATION/)
 
 ## License
 
