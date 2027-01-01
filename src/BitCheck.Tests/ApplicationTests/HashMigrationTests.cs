@@ -144,7 +144,7 @@ public class HashMigrationTests : ApplicationTestBase
         Assert.AreEqual(original, File.ReadAllText(dbPath));
         Assert.AreEqual("existing backup", File.ReadAllText(dbPath + ".v1.bak"));
 
-        File.WriteAllText(dbPath, "[{\"FileName\":\"../outside\",\"Hash\":\"0000000000000000\"}]");
+        WriteDatabaseFile(dbPath, "[{\"FileName\":\"../outside\",\"Hash\":\"0000000000000000\"}]");
         var invalid = File.ReadAllText(dbPath);
         Assert.AreEqual(1, RunAppWithExitCode(Options(migrate: true), _testDir));
         Assert.AreEqual(invalid, File.ReadAllText(dbPath));
@@ -427,7 +427,7 @@ public class HashMigrationTests : ApplicationTestBase
             "[{\"FileName\":\"file.txt\",\"Hash\":\"0000000000000000\",\"Extra\":1}]"
         })
         {
-            File.WriteAllText(dbPath, json);
+            WriteDatabaseFile(dbPath, json);
             Assert.AreEqual(1, RunAppWithExitCode(Options(migrate: true), _testDir));
             Assert.AreEqual(json, File.ReadAllText(dbPath));
             Assert.IsFalse(File.Exists(dbPath + ".v1.bak"));

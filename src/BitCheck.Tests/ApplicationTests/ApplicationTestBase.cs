@@ -106,5 +106,20 @@ namespace BitCheck.Tests.ApplicationTests
                 Directory.SetCurrentDirectory(previous);
             }
         }
+
+        protected static void WriteDatabaseFile(string path, string contents)
+        {
+            if (OperatingSystem.IsWindows() && File.Exists(path))
+            {
+                var attributes = File.GetAttributes(path);
+                var writableAttributes = attributes & ~(FileAttributes.Hidden | FileAttributes.ReadOnly);
+                if (writableAttributes != attributes)
+                {
+                    File.SetAttributes(path, writableAttributes);
+                }
+            }
+
+            File.WriteAllText(path, contents);
+        }
     }
 }
