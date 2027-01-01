@@ -1,7 +1,11 @@
 using System.IO.Hashing;
+using BitCheck.Database;
 
 namespace BitCheck.Application
 {
+    /// <summary>A digest and the number of bytes read to compute it.</summary>
+    public sealed record FileHashResult(string Hash, long SizeBytes);
+
     /// <summary>
     /// Provides shared helpers for enumerating directories, filtering files, and computing hashes.
     /// </summary>
@@ -125,29 +129,41 @@ namespace BitCheck.Application
         }
 
         /// <summary>
-        /// Computes the XXHash64 hash of the specified file.
+        /// Computes the selected 64-bit hash of the specified file.
         /// </summary>
         /// <param name="path">Absolute or relative file path.</param>
         /// <param name="cancellationToken">Optional cancellation token to abort the operation.</param>
+        /// <param name="algorithm">The database's hash algorithm identifier.</param>
         /// <returns>A hex string when successful; otherwise <c>null</c>.</returns>
-        public static string? ComputeHash(string path, CancellationToken cancellationToken = default)
+        public static string? ComputeHash(string path, CancellationToken cancellationToken = default, string algorithm = HashAlgorithms.XxHash64) =>
+            ComputeHashWithSize(path, cancellationToken, algorithm)?.Hash;
+
+        /// <summary>Computes a hash and counts the bytes read from the same stream.</summary>
+        public static FileHashResult? ComputeHashWithSize(string path, CancellationToken cancellationToken = default, string algorithm = HashAlgorithms.XxHash64)
         {
+            NonCryptographicHashAlgorithm hasher = algorithm switch
+            {
+                HashAlgorithms.XxHash64 => new XxHash64(),
+                HashAlgorithms.XxHash3 => new XxHash3(),
+                _ => throw new ArgumentException($"Unsupported hash algorithm: {algorithm}", nameof(algorithm))
+            };
             try
             {
                 using var fileStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-                var hasher = new XxHash64();
                 
                 // Read in chunks to allow cancellation during large file hashing
                 var buffer = new byte[81920]; // 80KB buffer
                 int bytesRead;
+                long totalBytes = 0;
                 while ((bytesRead = fileStream.Read(buffer, 0, buffer.Length)) > 0)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     hasher.Append(buffer.AsSpan(0, bytesRead));
+                    totalBytes += bytesRead;
                 }
                 
                 var rawHash = hasher.GetCurrentHash();
-                return Convert.ToHexString(rawHash);
+                return new FileHashResult(Convert.ToHexString(rawHash), totalBytes);
             }
             catch (OperationCanceledException)
             {

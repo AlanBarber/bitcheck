@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace BitCheck.Database
 {
     /// <summary>
@@ -11,9 +13,15 @@ namespace BitCheck.Database
         public string FileName { get; set; } = string.Empty;
 
         /// <summary>
-        /// The XXHash64 hex string of the file contents.
+        /// The database algorithm's 64-bit hash of the file contents, encoded as hex.
         /// </summary>
         public string Hash { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Number of bytes represented by the stored hash, or null if unknown.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? SizeBytes { get; set; }
 
         /// <summary>
         /// When the hash was computed or last updated.

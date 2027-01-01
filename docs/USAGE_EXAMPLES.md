@@ -20,8 +20,16 @@
 | File info | `bitcheck -f file.txt -i` | Show database info for a file |
 | List tracked files | `bitcheck -l` | List all files in database |
 | List recursive | `bitcheck -l -r` | List files in all directories |
+| Upgrade legacy databases | `bitcheck --upgrade-db -r` | Verify and upgrade each existing database |
 
 ## Detailed Scenarios
+
+Before migration, stop other writers and back up your databases. A failure
+blocks the affected database until its issues are manually resolved. Upgrades
+create a `.bitcheck.db.v1.bak` beside each upgraded database; keep these
+until all tracked files are verified and rollback is no longer needed. See the
+[migration guide](MIGRATION.md) for verification and
+recovery details.
 
 ### Scenario 1: Protecting Important Documents
 
@@ -86,20 +94,26 @@ cd ~/Projects/MyApp
 # Initial setup
 bitcheck --add --recursive
 
-# After making changes to some files
-bitcheck --check --update --verbose
+# Report changes before updating their baselines
+bitcheck --check --update --strict --verbose
 ```
 
 **Output:**
 ```
 [OK] README.md
 [MISMATCH] src/main.cpp
-  Expected: A1B2C3D4E5F6G7H8
-  Got:      F1E2D3C4B5A69788
-  [UPDATED] Hash updated in database
+  Expected hash: 0123456789ABCDEF
+  Got hash:      FEDCBA9876543210
+  Expected size: 1,234 bytes
+  Current size:  1,567 bytes
+  [UPDATED] Database entry updated
 [OK] src/utils.cpp
 [ADD] src/newfile.cpp  # If --add was included
 ```
+
+Hash mismatch sizes are the stored baseline and the bytes just read. An older
+entry without a stored size shows `Expected size: Unknown` until its hash is
+updated. Timestamp-only mismatches do not display hash sizes.
 
 ### Scenario 4: Backup Verification
 
@@ -249,8 +263,10 @@ Recursive: True
 Strict: True
 
 [MISMATCH] backup-2023.zip
-  Expected: A1B2C3D4E5F6G7H8
-  Got:      F1E2D3C4B5A69788
+  Expected hash: 0123456789ABCDEF
+  Got hash:      FEDCBA9876543210
+  Expected size: 12,345,678 bytes
+  Current size:  12,345,000 bytes
   Last successful check: 2025-11-07 04:36:31 UTC
 
 === Summary ===
@@ -286,8 +302,6 @@ Recursive: True
 Timestamps: True
 
 [MISMATCH] confidential.pdf
-  Expected hash: A1B2C3D4E5F6G7H8
-  Got hash:      A1B2C3D4E5F6G7H8
   Expected modified: 2025-11-05 12:00:00 UTC
   Got modified:      2025-11-07 14:30:00 UTC
   Expected created:  2025-11-01 10:00:00 UTC

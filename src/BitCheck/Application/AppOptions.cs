@@ -13,7 +13,8 @@ namespace BitCheck.Application
         bool Delete,
         bool Info,
         bool List,
-        IReadOnlyList<string>? IgnorePatterns = null)
+        IReadOnlyList<string>? IgnorePatterns = null,
+        bool UpgradeDatabase = false)
     {
         public IReadOnlyList<string> IgnorePatterns { get; init; } = IgnorePatterns ?? Array.Empty<string>();
     }

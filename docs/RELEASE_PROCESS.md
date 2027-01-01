@@ -91,6 +91,11 @@ The build process is configured in:
 
 To test the build process locally before creating a release:
 
+On macOS or Linux, `./src/build-release.sh` builds and tests the native
+executable. Pass a runtime ID such as `osx-arm64` or `linux-x64` to build a
+different target; cross-target builds are not run automatically. Script output
+is written to `src/BitCheck/bin/Release/publish/<runtime-id>/BitCheck`.
+
 ### Windows
 ```powershell
 dotnet publish src/BitCheck/BitCheck.csproj `
@@ -156,6 +161,12 @@ The output will be in `src/BitCheck/bin/Release/net10.0/{runtime}/publish/`
 
 Before creating a release:
 
+- [ ] For 2.0, verify migration and recovery using copies of 1.x databases on
+      each target platform, including trimmed published binaries
+- [ ] Warn users that 1.x must not open migrated databases and that restoring
+      the pre-migration backup does not restore later changes
+- [ ] Describe `SizeBytes` compatibility with older binaries and explain that
+      existing entries have unknown baseline sizes until their hashes change
 - [ ] All tests pass
 - [ ] Documentation is updated
 - [ ] Version numbers are updated

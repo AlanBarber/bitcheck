@@ -7,6 +7,32 @@ namespace BitCheck.Tests.ApplicationTests
     public class UpdateOperationTests : ApplicationTestBase
     {
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void TimestampOnlyUpdate_DoesNotChangeStoredSize(bool check)
+        {
+            var filePath = Path.Combine(_testDir, "sample.txt");
+            var dbPath = Path.Combine(_testDir, BitCheckConstants.DatabaseFileName);
+            File.WriteAllText(filePath, "content");
+            var add = new AppOptions(false, true, false, false, false, false, false, true, null, false, false, false);
+            RunApp(add, _testDir);
+            using (var db = new DatabaseService(dbPath))
+            {
+                var entry = db.GetFileEntry("sample.txt");
+                entry.SizeBytes = 1234;
+                db.UpdateFileEntry(entry);
+            }
+            File.SetLastWriteTimeUtc(filePath, File.GetLastWriteTimeUtc(filePath).AddDays(1));
+            var update = new AppOptions(false, false, true, check, false, false, true, true, null, false, false, false);
+
+            using var output = new StringWriter();
+            Assert.AreEqual(0, RunAppWithExitCode(update, _testDir, output));
+            Assert.DoesNotContain("Expected size:", output.ToString());
+            using var updated = new DatabaseService(dbPath);
+            Assert.AreEqual(1234L, updated.GetFileEntry("sample.txt").SizeBytes);
+        }
+
+        [TestMethod]
         public void UpdateWithTimestamps_RefreshesCreationTime()
         {
             if (!OperatingSystem.IsWindows())

@@ -14,9 +14,30 @@ namespace BitCheck.Tests.ApplicationTests
         [TestInitialize]
         public void Setup()
         {
-            _testDir = Path.Combine(Path.GetTempPath(), $"bitcheck_app_test_{Guid.NewGuid()}");
+            var tempPath = Path.Combine(Path.GetTempPath(), $"bitcheck_app_test_{Guid.NewGuid()}");
+            _testDir = NormalizeMacOSTemporaryPath(tempPath);
             Directory.CreateDirectory(_testDir);
             _originalWorkingDirectory = Directory.GetCurrentDirectory();
+        }
+
+        private static string NormalizeMacOSTemporaryPath(string path)
+        {
+            if (!OperatingSystem.IsMacOS())
+            {
+                return Path.GetFullPath(path);
+            }
+
+            if (path.StartsWith("/var/", StringComparison.Ordinal))
+            {
+                return "/private" + path;
+            }
+
+            if (path == "/tmp" || path.StartsWith("/tmp/", StringComparison.Ordinal))
+            {
+                return "/private" + path;
+            }
+
+            return Path.GetFullPath(path);
         }
 
         [TestCleanup]
@@ -84,6 +105,21 @@ namespace BitCheck.Tests.ApplicationTests
                 }
                 Directory.SetCurrentDirectory(previous);
             }
+        }
+
+        protected static void WriteDatabaseFile(string path, string contents)
+        {
+            if (OperatingSystem.IsWindows() && File.Exists(path))
+            {
+                var attributes = File.GetAttributes(path);
+                var writableAttributes = attributes & ~(FileAttributes.Hidden | FileAttributes.ReadOnly);
+                if (writableAttributes != attributes)
+                {
+                    File.SetAttributes(path, writableAttributes);
+                }
+            }
+
+            File.WriteAllText(path, contents);
         }
     }
 }

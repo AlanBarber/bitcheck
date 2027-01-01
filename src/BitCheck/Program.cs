@@ -39,6 +39,7 @@ namespace BitCheck
         private static Option<bool> _infoOption = null!;
         private static Option<bool> _listOption = null!;
         private static Option<string[]> _ignorePatternOption = null!;
+        private static Option<bool> _upgradeDatabaseOption = null!;
 
         /// <summary>
         /// Builds the root System.CommandLine command that drives BitCheck.
@@ -73,6 +74,7 @@ namespace BitCheck
             {
                 AllowMultipleArgumentsPerToken = true
             };
+            _upgradeDatabaseOption = new Option<bool>("--upgrade-db", "Verify and upgrade legacy databases to XXH3");
 
             var rootCommand = new RootCommand
             {
@@ -88,7 +90,8 @@ namespace BitCheck
                 _deleteOption,
                 _infoOption,
                 _listOption,
-                _ignorePatternOption
+                _ignorePatternOption,
+                _upgradeDatabaseOption
             };
 
             rootCommand.Description = @"
@@ -103,7 +106,7 @@ namespace BitCheck
 
  GitHub: https://github.com/alanbarber/bitcheck";
 
-            rootCommand.SetHandler((context) => HandleCommand(context));
+            rootCommand.SetHandler(context => context.ExitCode = HandleCommand(context));
 
             return rootCommand;
         }
@@ -128,7 +131,8 @@ namespace BitCheck
                 context.ParseResult.GetValueForOption(_deleteOption),
                 context.ParseResult.GetValueForOption(_infoOption),
                 context.ParseResult.GetValueForOption(_listOption),
-                context.ParseResult.GetValueForOption(_ignorePatternOption) ?? Array.Empty<string>());
+                context.ParseResult.GetValueForOption(_ignorePatternOption) ?? Array.Empty<string>(),
+                context.ParseResult.GetValueForOption(_upgradeDatabaseOption));
 
             return new BitCheckApplication(options).Run();
         }
