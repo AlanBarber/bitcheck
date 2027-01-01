@@ -103,7 +103,7 @@ BitCheck\bin\Release\net10.0\<runtime-id>\publish\
 
 ## Deployment
 
-See the [installation instructions](../README.md#2-install) for suggested
+See the [installation instructions](INSTALLATION.md) for suggested
 locations and PATH setup on Windows, Linux, and macOS. For a local build,
 use the published `BitCheck` or `BitCheck.exe` file in place of the downloaded
 release filename shown in those instructions.

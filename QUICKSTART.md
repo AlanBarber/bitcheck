@@ -2,7 +2,7 @@
 
 New databases use XXH3-64. Existing 1.x databases continue to use XXHash64
 until explicitly migrated. Normal runs notify you when they open an older database.
-See [Migrating 1.x databases](README.md#migrating-1x-databases)
+See [Migrating 1.x databases](docs/MIGRATION.md)
 before upgrading an existing database; older BitCheck versions must not open
 the migrated format. Upgrades keep a `.bitcheck.db.v1.bak` beside each
 upgraded database; retain it until you've verified your files and no longer
@@ -13,7 +13,7 @@ need to roll back.
 ### 1. Download and Install
 
 Download the executable for your platform and follow the
-[installation instructions](README.md#2-install) for suggested locations and
+[installation instructions](docs/INSTALLATION.md) for suggested locations and
 PATH setup. You can also build from source; see the
 [build instructions](docs/BUILD_INSTRUCTIONS.md).
 
@@ -240,10 +240,9 @@ bitcheck --help
 
 ## Documentation
 
-- **README.md** - Complete user guide
-- **USAGE_EXAMPLES.md** - Detailed scenarios with output
-- **OPERATION_LOGIC.md** - How the flags work together
-- **PERSISTENCE_COMPARISON.md** - Database performance analysis
+- [User guide](docs/USER_GUIDE.md) - Commands and operation details
+- [Usage examples](docs/USAGE_EXAMPLES.md) - Detailed scenarios with output
+- [Developer guide](docs/DEVELOPMENT.md) - Operation logic and database format
 
 ## That's It!
 

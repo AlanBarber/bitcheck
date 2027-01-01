@@ -28,7 +28,7 @@ Before migration, stop other writers and back up your databases. A failure
 blocks the affected database until its issues are manually resolved. Upgrades
 create a `.bitcheck.db.v1.bak` beside each upgraded database; keep these
 until all tracked files are verified and rollback is no longer needed. See the
-[migration guide](../README.md#migrating-1x-databases) for verification and
+[migration guide](MIGRATION.md) for verification and
 recovery details.
 
 ### Scenario 1: Protecting Important Documents

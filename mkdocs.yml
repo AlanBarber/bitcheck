@@ -1,0 +1,21 @@
+site_name: BitCheck Documentation
+site_url: https://alanbarber.github.io/bitcheck/
+repo_url: https://github.com/AlanBarber/bitcheck
+repo_name: AlanBarber/bitcheck
+edit_uri: edit/main/docs/
+
+nav:
+  - Home: index.md
+  - Installation: INSTALLATION.md
+  - User Guide: USER_GUIDE.md
+  - Usage Examples: USAGE_EXAMPLES.md
+  - Migrating 1.x Databases: MIGRATION.md
+  - Development:
+      - Developer Guide: DEVELOPMENT.md
+      - Building: BUILD_INSTRUCTIONS.md
+      - Testing: TESTING.md
+      - Releasing: RELEASE_PROCESS.md
+      - Documentation Site: DOCUMENTATION.md
+
+theme:
+  name: mkdocs
