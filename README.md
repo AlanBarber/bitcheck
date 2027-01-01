@@ -34,11 +34,59 @@ Get the latest release for your platform from the [Releases page](https://github
 | macOS (Intel) | `bitcheck-osx-x64` |
 | macOS (Apple Silicon) | `bitcheck-osx-arm64` |
 
-### 2. Make Executable (Linux/macOS only)
+### 2. Install
+
+The following are suggested locations, not requirements. Run the commands
+from the directory containing the downloaded release.
+
+**Linux:** Install for all users in `/usr/local/bin`:
 
 ```bash
-chmod +x bitcheck-linux-x64  # or bitcheck-osx-x64 or bitcheck-osx-arm64
+sudo mkdir -p /usr/local/bin
+sudo install -m 755 ./bitcheck-linux-x64 /usr/local/bin/bitcheck
 ```
+
+**macOS:** `/usr/local/bin` is also a suitable location for a manually
+installed executable:
+
+```bash
+sudo mkdir -p /usr/local/bin
+sudo install -m 755 ./bitcheck-osx-arm64 /usr/local/bin/bitcheck
+```
+
+For an Intel Mac, use `bitcheck-osx-x64` instead. On either system, make sure
+`/usr/local/bin` is on your `PATH`. If it is not, add
+`export PATH="/usr/local/bin:$PATH"` to your shell configuration
+(`~/.zshrc` for zsh or `~/.bashrc` for bash) and reopen your terminal.
+
+For a per-user Linux or macOS install without `sudo`, use `~/.local/bin`
+instead, for example:
+
+```bash
+mkdir -p "$HOME/.local/bin"
+install -m 755 ./bitcheck-linux-x64 "$HOME/.local/bin/bitcheck"
+```
+
+Use your platform's downloaded filename. If needed, add
+`export PATH="$HOME/.local/bin:$PATH"` to your shell configuration.
+
+**Windows:** A per-user location is `%LOCALAPPDATA%\Programs\BitCheck`. In
+PowerShell:
+
+```powershell
+$installDir = Join-Path $env:LOCALAPPDATA "Programs\BitCheck"
+New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+Copy-Item .\bitcheck-win-x64.exe (Join-Path $installDir "bitcheck.exe")
+$env:Path += ";$installDir"  # Current PowerShell session only
+```
+
+To make `bitcheck` available in future terminals, add that directory to your
+user `Path` in Windows Environment Variables, then open a new terminal.
+For all users, `C:\Program Files\BitCheck` is an alternative; copying there
+and updating the system `Path` require administrator access.
+
+Verify the installation with `bitcheck --help`. Release executables can also
+be run directly without installing them.
 
 ### 3. Start Monitoring Your Files
 
@@ -126,11 +174,37 @@ are rejected. Recursive discovery skips hidden and symlinked directories;
 it does not apply `.bitcheckignore` rules. Each discovered database commits
 independently, and any failure makes the command return a nonzero exit code.
 
-A successful migration keeps the original as `.bitcheck.db.v1.bak`. An
-existing backup is never overwritten; move or remove it deliberately before
+Before replacing a legacy database, migration creates a copy named
+`.bitcheck.db.v1.bak` beside it. Each successfully upgraded database has its
+own backup; a recursive run may upgrade some databases while others are
+blocked. An existing backup is never overwritten: preserve or move it before
 retrying. The migrated database keeps file timestamps and records the
 migration verification time as its hash and last-check dates. An already
 migrated database is skipped.
+
+Keep these backups until you have verified all tracked files after the upgrade
+and are confident you no longer need to roll back. For example, from the same
+root directory, run the appropriate check:
+
+```bash
+bitcheck --check --recursive --strict --verbose              # per-directory databases
+bitcheck --check --recursive --strict --verbose --single-db  # single root database
+```
+
+Review the output for mismatches, missing files, errors, and skipped files; a
+zero exit code alone does not guarantee every file was checked. Normal
+recursive checks skip hidden and ignored files and directories. Use
+`bitcheck --list --recursive` (add `--single-db` for a shared database) to
+review tracked entries; in per-directory mode, list any hidden directories
+separately. Check skipped tracked files individually with
+`bitcheck --file <path> --check --strict --verbose` (also add `--single-db`
+when applicable). In per-directory mode, a filtered file may be reported as
+missing even if it exists. Resolve any issues before removing the backups.
+
+Once verification is complete and rollback is no longer needed, you can
+delete the `.bitcheck.db.v1.bak` files. Do not delete the active
+`.bitcheck.db` files, and continue keeping independent backups of your data
+and current databases.
 
 **Do not open a 2.0 database with BitCheck 1.x:** older versions may overwrite
 it. To downgrade, stop all writers and restore the pre-migration backup.

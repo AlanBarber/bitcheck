@@ -4,37 +4,27 @@ New databases use XXH3-64. Existing 1.x databases continue to use XXHash64
 until explicitly migrated. Normal runs notify you when they open an older database.
 See [Migrating 1.x databases](README.md#migrating-1x-databases)
 before upgrading an existing database; older BitCheck versions must not open
-the migrated format.
+the migrated format. Upgrades keep a `.bitcheck.db.v1.bak` beside each
+upgraded database; retain it until you've verified your files and no longer
+need to roll back.
 
 ## 5-Minute Setup
 
-### 1. Build the Application
+### 1. Download and Install
+
+Download the executable for your platform and follow the
+[installation instructions](README.md#2-install) for suggested locations and
+PATH setup. You can also build from source; see the
+[build instructions](docs/BUILD_INSTRUCTIONS.md).
+
+### 2. First Use - Protect Your Files
 
 ```bash
-cd d:\bitcheck\src
-dotnet build -c Release
-```
-
-Executable location: `BitCheck\bin\Release\net10.0\BitCheck.exe`
-
-### 2. Add to PATH (Optional)
-
-**Windows:**
-```powershell
-# Add to PATH for easy access
-$env:PATH += ";D:\bitcheck\src\BitCheck\bin\Release\net10.0"
-```
-
-Or copy `BitCheck.exe` to a folder already in your PATH.
-
-### 3. First Use - Protect Your Files
-
-```bash
-# Navigate to folder you want to protect
-cd C:\ImportantData
+# Navigate to the folder you want to protect (use a Windows path on Windows)
+cd /path/to/important-data
 
 # Create initial database
-BitCheck.exe --add --recursive
+bitcheck --add --recursive
 
 # Output:
 # BitCheck - Data Integrity Monitor
@@ -63,11 +53,11 @@ BitCheck.exe --add --recursive
 # Time elapsed: 00:00:00
 ```
 
-### 4. Regular Check (Weekly/Monthly)
+### 3. Regular Check (Weekly/Monthly)
 
 ```bash
-cd C:\ImportantData
-BitCheck.exe --check --recursive
+cd /path/to/important-data
+bitcheck --check --recursive
 
 # Output if all OK:
 # === Summary ===
@@ -109,38 +99,38 @@ without a recorded size show `Unknown` until their stored hash is updated.
 
 ```bash
 # Initial setup
-BitCheck --add --recursive
+bitcheck --add --recursive
 
 # Check for corruption
-BitCheck --check --recursive
+bitcheck --check --recursive
 
 # Add new files to existing database
-BitCheck --add
+bitcheck --add
 
 # Update hashes after editing files
-BitCheck --check --update
+bitcheck --check --update
 
 # See everything (debugging)
-BitCheck --check --verbose
+bitcheck --check --verbose
 
 # Use single database for entire tree (easier management)
-BitCheck --add --recursive --single-db
-BitCheck --check --recursive --single-db
+bitcheck --add --recursive --single-db
+bitcheck --check --recursive --single-db
 
 # Process a single file
-BitCheck --file myfile.txt --add
-BitCheck --file myfile.txt --check
-BitCheck --file myfile.txt --update
-BitCheck --file myfile.txt --delete   # Remove from database only
-BitCheck --file myfile.txt --info     # Show file status
+bitcheck --file myfile.txt --add
+bitcheck --file myfile.txt --check
+bitcheck --file myfile.txt --update
+bitcheck --file myfile.txt --delete   # Remove from database only
+bitcheck --file myfile.txt --info     # Show file status
 
 # List tracked files
-BitCheck --list                       # Current directory
-BitCheck --list --recursive           # All directories
-BitCheck --list --single-db           # Single database mode
+bitcheck --list                       # Current directory
+bitcheck --list --recursive           # All directories
+bitcheck --list --single-db           # Single database mode
 
 # Ignore parity/temp files (via .bitcheckignore or inline patterns)
-BitCheck --add --recursive --ignore-pattern *.par2 --ignore-pattern *.tmp
+bitcheck --add --recursive --ignore-pattern *.par2 --ignore-pattern *.tmp
 ```
 
 ## What Gets Created
@@ -202,13 +192,13 @@ You need to use at least one of: `--add`, `--check`, `--update`, or `--delete` (
 
 ```bash
 # Wrong
-BitCheck --recursive
+bitcheck --recursive
 
 # Right
-BitCheck --check --recursive
+bitcheck --check --recursive
 
 # For single file delete
-BitCheck --file myfile.txt --delete
+bitcheck --file myfile.txt --delete
 ```
 
 ### "Could not compute hash"
@@ -216,7 +206,7 @@ BitCheck --file myfile.txt --delete
 File is locked or inaccessible. Use `--verbose` to see which files:
 
 ```bash
-BitCheck --check --verbose
+bitcheck --check --verbose
 ```
 
 ### Want to start over
@@ -224,7 +214,7 @@ BitCheck --check --verbose
 ```bash
 # Delete database and recreate
 del .bitcheck.db
-BitCheck --add --recursive
+bitcheck --add --recursive
 ```
 
 ## Tips
@@ -245,7 +235,7 @@ BitCheck --add --recursive
 ## Help
 
 ```bash
-BitCheck --help
+bitcheck --help
 ```
 
 ## Documentation

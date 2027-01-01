@@ -14,6 +14,20 @@ Output: `BitCheck\bin\Release\net10.0\win-x64\publish\BitCheck.exe` (~14 MB)
 dotnet publish BitCheck -c Release
 ```
 
+## Quick Build (macOS and Linux)
+
+From the repository root, run:
+
+```bash
+./src/build-release.sh
+```
+
+The script detects the host architecture and tests the resulting executable.
+To build a different target, pass `linux-x64`, `linux-arm64`, `osx-x64`, or
+`osx-arm64`, for example `./src/build-release.sh osx-arm64`. Cross-target
+executables are not run automatically. The output is
+`src/BitCheck/bin/Release/publish/<runtime-id>/BitCheck`.
+
 ## What You Get
 
 ✅ **Single executable file** - No DLL dependencies
@@ -89,29 +103,10 @@ BitCheck\bin\Release\net10.0\<runtime-id>\publish\
 
 ## Deployment
 
-### Option 1: Copy Executable
-```powershell
-# Copy to desired location
-Copy-Item "BitCheck\bin\Release\net10.0\win-x64\publish\BitCheck.exe" "C:\Tools\"
-
-# Run from anywhere
-C:\Tools\BitCheck.exe --help
-```
-
-### Option 2: Add to PATH
-```powershell
-# Add directory to PATH
-$env:PATH += ";C:\Tools"
-
-# Now run from anywhere
-BitCheck --help
-```
-
-### Option 3: System-Wide Installation
-```powershell
-# Copy to Windows directory (requires admin)
-Copy-Item "BitCheck.exe" "C:\Windows\System32\"
-```
+See the [installation instructions](../README.md#2-install) for suggested
+locations and PATH setup on Windows, Linux, and macOS. For a local build,
+use the published `BitCheck` or `BitCheck.exe` file in place of the downloaded
+release filename shown in those instructions.
 
 ## Verification
 
@@ -119,12 +114,12 @@ Test the executable works:
 
 ```powershell
 # Show help
-.\BitCheck.exe --help
+bitcheck --help
 
 # Test in a folder
 cd C:\TestFolder
-.\BitCheck.exe --add
-.\BitCheck.exe --check
+bitcheck --add
+bitcheck --check
 ```
 
 ## Size Optimization
